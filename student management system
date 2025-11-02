@@ -1,0 +1,159 @@
+server.js
+const express = require("express");
+const connectDB = require("./config/db");
+const studentRoutes = require("./routes/studentRoutes");
+
+const app = express();
+const PORT = 3000;
+
+// Middleware
+app.use(express.json());
+
+// Connect to MongoDB
+connectDB();
+
+// Routes
+app.use("/students", studentRoutes);
+
+// Start Server
+app.listen(PORT, () => {
+  console.log(`🚀 Server running at http://localhost:${PORT}`);
+});
+
+2️⃣ config/db.js
+const mongoose = require("mongoose");
+
+const connectDB = async () => {
+  try {
+    await mongoose.connect("mongodb://127.0.0.1:27017/studentdb", {
+      useNewUrlParser: true,
+      useUnifiedTopology: true,
+    });
+    console.log("✅ MongoDB Connected Successfully");
+  } catch (err) {
+    console.error("❌ MongoDB Connection Failed:", err.message);
+    process.exit(1);
+  }
+};
+
+module.exports = connectDB;
+
+3️⃣ models/studentModel.js
+const mongoose = require("mongoose");
+
+const studentSchema = new mongoose.Schema({
+  name: { type: String, required: true },
+  age: { type: Number, required: true },
+  course: { type: String, required: true }
+});
+
+module.exports = mongoose.model("Student", studentSchema);
+
+4️⃣ controllers/studentController.js
+const Student = require("../models/studentModel");
+
+// 🟢 GET all students
+exports.getAllStudents = async (req, res) => {
+  try {
+    const students = await Student.find();
+    res.status(200).json(students);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+// 🟢 POST add new student
+exports.addStudent = async (req, res) => {
+  try {
+    const newStudent = new Student(req.body);
+    await newStudent.save();
+    res.status(201).json(newStudent);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+};
+
+// 🟢 PUT update student by ID
+exports.updateStudent = async (req, res) => {
+  try {
+    const student = await Student.findByIdAndUpdate(req.params.id, req.body, {
+      new: true,
+      runValidators: true,
+    });
+    if (!student) {
+      return res.status(404).json({ message: "Student not found" });
+    }
+    res.status(200).json(student);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+};
+
+// 🟢 DELETE student by ID
+exports.deleteStudent = async (req, res) => {
+  try {
+    const student = await Student.findByIdAndDelete(req.params.id);
+    if (!student) {
+      return res.status(404).json({ message: "Student not found" });
+    }
+    res.status(200).json({ message: "Student deleted successfully", student });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+};
+
+5️⃣ routes/studentRoutes.js
+const express = require("express");
+const {
+  getAllStudents,
+  addStudent,
+  updateStudent,
+  deleteStudent,
+} = require("../controllers/studentController");
+
+const router = express.Router();
+
+router.get("/", getAllStudents);
+router.post("/", addStudent);
+router.put("/:id", updateStudent);
+router.delete("/:id", deleteStudent);
+
+module.exports = router;
+
+✅ Expected API Endpoints
+HTTP Method	Endpoint	Description
+GET	/students	Retrieve all students
+POST	/students	Add a new student
+PUT	/students/:id	Update student details
+DELETE	/students/:id	Delete a student
+🧠 Example Output (matches your screenshot)
+
+GET /students
+
+[
+  { "_id": "67201e4f3c1b8a23b8d5f111", "name": "Alice", "age": 21, "course": "Computer Science" },
+  { "_id": "67201e4f3c1b8a23b8d5f112", "name": "Bob", "age": 22, "course": "Mechanical Engineering" }
+]
+
+
+POST /students
+
+{
+  "_id": "67201e4f3c1b8a23b8d5f113",
+  "name": "David",
+  "age": 23,
+  "course": "Electrical Engineering"
+}
+
+
+DELETE /students/:id
+
+{
+  "message": "Student deleted successfully",
+  "student": {
+    "_id": "67201e4f3c1b8a23b8d5f112",
+    "name": "Bob",
+    "age": 22,
+    "course": "Mechanical Engineering"
+  }
+}
